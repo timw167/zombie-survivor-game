@@ -1,0 +1,12 @@
+{
+ "name": "diner_wrecked",
+ "params": {
+  "d": 9,
+  "h": 4.2,
+  "lit": 0.2,
+  "w": 12,
+  "wrecked": 0.7
+ },
+ "seed": 1717,
+ "type": "diner"
+}

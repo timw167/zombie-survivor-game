@@ -1,0 +1,246 @@
+[
+ {
+  "name": "apartment_a",
+  "type": "apartment",
+  "seed": 101,
+  "params": {
+   "w": 15,
+   "d": 10,
+   "floors": 5,
+   "lit": 0.45
+  }
+ },
+ {
+  "name": "apartment_b",
+  "type": "apartment",
+  "seed": 202,
+  "params": {
+   "w": 12,
+   "d": 11,
+   "floors": 4,
+   "lit": 0.3
+  }
+ },
+ {
+  "name": "store_a",
+  "type": "store",
+  "seed": 303,
+  "params": {
+   "w": 12,
+   "d": 9,
+   "h": 5.2,
+   "lit": 0.4
+  }
+ },
+ {
+  "name": "store_b",
+  "type": "store",
+  "seed": 404,
+  "params": {
+   "w": 10,
+   "d": 8,
+   "h": 4.6,
+   "lit": 0.55
+  }
+ },
+ {
+  "name": "office_tower_a",
+  "type": "office_tower",
+  "seed": 505,
+  "params": {
+   "w": 16,
+   "d": 14,
+   "floors": 10,
+   "lit": 0.42
+  }
+ },
+ {
+  "name": "office_tower_b",
+  "type": "office_tower",
+  "seed": 606,
+  "params": {
+   "w": 13,
+   "d": 13,
+   "floors": 7,
+   "lit": 0.28
+  }
+ },
+ {
+  "name": "warehouse_a",
+  "type": "warehouse",
+  "seed": 707,
+  "params": {
+   "w": 21,
+   "d": 14,
+   "h": 7.5,
+   "lit": 0.35
+  }
+ },
+ {
+  "name": "warehouse_b",
+  "type": "warehouse",
+  "seed": 808,
+  "params": {
+   "w": 17,
+   "d": 12,
+   "h": 6.5,
+   "lit": 0.2
+  }
+ },
+ {
+  "name": "diner_a",
+  "type": "diner",
+  "seed": 909,
+  "params": {
+   "w": 13,
+   "d": 9,
+   "h": 4.4,
+   "lit": 0.6
+  }
+ },
+ {
+  "name": "diner_b",
+  "type": "diner",
+  "seed": 111,
+  "params": {
+   "w": 11,
+   "d": 8,
+   "h": 4.0,
+   "lit": 0.5
+  }
+ },
+ {
+  "name": "streetlamp",
+  "type": "streetlamp",
+  "seed": 1,
+  "params": {
+   "h": 6.0
+  }
+ },
+ {
+  "name": "traffic_light",
+  "type": "traffic_light",
+  "seed": 2,
+  "params": {}
+ },
+ {
+  "name": "dumpster",
+  "type": "dumpster",
+  "seed": 3,
+  "params": {}
+ },
+ {
+  "name": "barricade",
+  "type": "barricade",
+  "seed": 4,
+  "params": {}
+ },
+ {
+  "name": "billboard_a",
+  "type": "billboard",
+  "seed": 5,
+  "params": {
+   "w": 9.0
+  }
+ },
+ {
+  "name": "power_pole",
+  "type": "power_pole",
+  "seed": 6,
+  "params": {}
+ },
+ {
+  "name": "motel_a",
+  "type": "motel",
+  "seed": 1212,
+  "params": {
+   "w": 22,
+   "d": 9,
+   "rooms": 8,
+   "lit": 0.45
+  }
+ },
+ {
+  "name": "motel_b",
+  "type": "motel",
+  "seed": 1313,
+  "params": {
+   "w": 18,
+   "d": 9,
+   "rooms": 6,
+   "lit": 0.3,
+   "wrecked": 0.65
+  }
+ },
+ {
+  "name": "gas_station_a",
+  "type": "gas_station",
+  "seed": 1414,
+  "params": {
+   "w": 20,
+   "d": 16,
+   "pumps": 4,
+   "lit": 0.6
+  }
+ },
+ {
+  "name": "gas_station_b",
+  "type": "gas_station",
+  "seed": 1515,
+  "params": {
+   "w": 16,
+   "d": 14,
+   "pumps": 2,
+   "lit": 0.4,
+   "wrecked": 0.8
+  }
+ },
+ {
+  "name": "apartment_wrecked",
+  "type": "apartment",
+  "seed": 1616,
+  "params": {
+   "w": 14,
+   "d": 10,
+   "floors": 4,
+   "lit": 0.15,
+   "wrecked": 0.9
+  }
+ },
+ {
+  "name": "diner_wrecked",
+  "type": "diner",
+  "seed": 1717,
+  "params": {
+   "w": 12,
+   "d": 9,
+   "h": 4.2,
+   "lit": 0.2,
+   "wrecked": 0.7
+  }
+ },
+ {
+  "name": "store_wrecked",
+  "type": "store",
+  "seed": 1818,
+  "params": {
+   "w": 11,
+   "d": 8,
+   "h": 4.8,
+   "lit": 0.2,
+   "wrecked": 0.75
+  }
+ },
+ {
+  "name": "warehouse_wrecked",
+  "type": "warehouse",
+  "seed": 1919,
+  "params": {
+   "w": 18,
+   "d": 12,
+   "h": 6.8,
+   "lit": 0.12,
+   "wrecked": 0.85
+  }
+ }
+]

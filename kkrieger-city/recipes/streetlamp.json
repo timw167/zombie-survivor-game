@@ -1,0 +1,8 @@
+{
+ "name": "streetlamp",
+ "params": {
+  "h": 6.0
+ },
+ "seed": 1,
+ "type": "streetlamp"
+}

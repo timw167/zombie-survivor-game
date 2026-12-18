@@ -1,0 +1,11 @@
+{
+ "name": "store_b",
+ "params": {
+  "d": 8,
+  "h": 4.6,
+  "lit": 0.55,
+  "w": 10
+ },
+ "seed": 404,
+ "type": "store"
+}

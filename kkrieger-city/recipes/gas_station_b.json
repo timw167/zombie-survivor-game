@@ -1,0 +1,12 @@
+{
+ "name": "gas_station_b",
+ "params": {
+  "d": 14,
+  "lit": 0.4,
+  "pumps": 2,
+  "w": 16,
+  "wrecked": 0.8
+ },
+ "seed": 1515,
+ "type": "gas_station"
+}

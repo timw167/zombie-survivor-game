@@ -1,0 +1,12 @@
+{
+ "name": "warehouse_wrecked",
+ "params": {
+  "d": 12,
+  "h": 6.8,
+  "lit": 0.12,
+  "w": 18,
+  "wrecked": 0.85
+ },
+ "seed": 1919,
+ "type": "warehouse"
+}

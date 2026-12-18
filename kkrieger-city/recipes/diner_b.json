@@ -1,0 +1,11 @@
+{
+ "name": "diner_b",
+ "params": {
+  "d": 8,
+  "h": 4.0,
+  "lit": 0.5,
+  "w": 11
+ },
+ "seed": 111,
+ "type": "diner"
+}

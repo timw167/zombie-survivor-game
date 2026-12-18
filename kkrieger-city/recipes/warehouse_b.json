@@ -1,0 +1,11 @@
+{
+ "name": "warehouse_b",
+ "params": {
+  "d": 12,
+  "h": 6.5,
+  "lit": 0.2,
+  "w": 17
+ },
+ "seed": 808,
+ "type": "warehouse"
+}

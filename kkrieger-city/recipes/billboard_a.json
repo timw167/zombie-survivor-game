@@ -1,0 +1,8 @@
+{
+ "name": "billboard_a",
+ "params": {
+  "w": 9.0
+ },
+ "seed": 5,
+ "type": "billboard"
+}

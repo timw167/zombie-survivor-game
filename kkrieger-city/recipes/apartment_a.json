@@ -1,0 +1,11 @@
+{
+ "name": "apartment_a",
+ "params": {
+  "d": 10,
+  "floors": 5,
+  "lit": 0.45,
+  "w": 15
+ },
+ "seed": 101,
+ "type": "apartment"
+}

@@ -1,0 +1,11 @@
+{
+ "name": "office_tower_a",
+ "params": {
+  "d": 14,
+  "floors": 10,
+  "lit": 0.42,
+  "w": 16
+ },
+ "seed": 505,
+ "type": "office_tower"
+}

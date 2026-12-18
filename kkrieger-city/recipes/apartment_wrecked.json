@@ -1,0 +1,12 @@
+{
+ "name": "apartment_wrecked",
+ "params": {
+  "d": 10,
+  "floors": 4,
+  "lit": 0.15,
+  "w": 14,
+  "wrecked": 0.9
+ },
+ "seed": 1616,
+ "type": "apartment"
+}

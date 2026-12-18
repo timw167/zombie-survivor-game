@@ -1,0 +1,11 @@
+{
+ "name": "motel_a",
+ "params": {
+  "d": 9,
+  "lit": 0.45,
+  "rooms": 8,
+  "w": 22
+ },
+ "seed": 1212,
+ "type": "motel"
+}

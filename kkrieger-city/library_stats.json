@@ -1,0 +1,242 @@
+[
+ {
+  "name": "apartment_a",
+  "type": "apartment",
+  "seed": 101,
+  "tris": 1252,
+  "objects": 13,
+  "glb_bytes": 78368,
+  "recipe_bytes": 130,
+  "geometry_hash": "41a44822d2cd52d9d16f80db93b991c788729174281502c2d1c71048b09f55a2"
+ },
+ {
+  "name": "apartment_b",
+  "type": "apartment",
+  "seed": 202,
+  "tris": 850,
+  "objects": 13,
+  "glb_bytes": 56664,
+  "recipe_bytes": 129,
+  "geometry_hash": "2f8449f2c16b80d25e44001eadb15b30963430703ad7d5514cce7a33f84fcc89"
+ },
+ {
+  "name": "store_a",
+  "type": "store",
+  "seed": 303,
+  "tris": 446,
+  "objects": 11,
+  "glb_bytes": 33244,
+  "recipe_bytes": 117,
+  "geometry_hash": "64a88763481cbe8712e0a093d41d17548af36120cd4cc329094fd1313ef5eb3c"
+ },
+ {
+  "name": "store_b",
+  "type": "store",
+  "seed": 404,
+  "tris": 420,
+  "objects": 12,
+  "glb_bytes": 32816,
+  "recipe_bytes": 118,
+  "geometry_hash": "5c8b5d63183f3229909c2214eff336705683c6a5909c9904d2ec241a13806949"
+ },
+ {
+  "name": "office_tower_a",
+  "type": "office_tower",
+  "seed": 505,
+  "tris": 824,
+  "objects": 12,
+  "glb_bytes": 54952,
+  "recipe_bytes": 137,
+  "geometry_hash": "735d9cc94383bc442a4f782041d906f738ee411cec24933fa3aa77221046afe5"
+ },
+ {
+  "name": "office_tower_b",
+  "type": "office_tower",
+  "seed": 606,
+  "tris": 576,
+  "objects": 12,
+  "glb_bytes": 41576,
+  "recipe_bytes": 136,
+  "geometry_hash": "3f60d4b272f3469d58d6ed0de444c1b9b7e23d9dadead221cfb420f59c8724d2"
+ },
+ {
+  "name": "warehouse_a",
+  "type": "warehouse",
+  "seed": 707,
+  "tris": 522,
+  "objects": 10,
+  "glb_bytes": 36572,
+  "recipe_bytes": 127,
+  "geometry_hash": "5980c853ad9570ead03289298f6001d196fc79a3fc7f76284958cdc7cc0caf44"
+ },
+ {
+  "name": "warehouse_b",
+  "type": "warehouse",
+  "seed": 808,
+  "tris": 460,
+  "objects": 11,
+  "glb_bytes": 33932,
+  "recipe_bytes": 126,
+  "geometry_hash": "ba1cc2084632f4ee38d71712979ccb4d1812619b537b6f7ff923cf4c3b7e87b9"
+ },
+ {
+  "name": "diner_a",
+  "type": "diner",
+  "seed": 909,
+  "tris": 412,
+  "objects": 8,
+  "glb_bytes": 28536,
+  "recipe_bytes": 117,
+  "geometry_hash": "ed7ab2527fa623f171f390a23fff90ac8f2fba75fc9c0247441861c7b04bad9b"
+ },
+ {
+  "name": "diner_b",
+  "type": "diner",
+  "seed": 111,
+  "tris": 412,
+  "objects": 8,
+  "glb_bytes": 28484,
+  "recipe_bytes": 117,
+  "geometry_hash": "cfe54f61aeecc56677274c9db2b739a856388bca4b36b9742a34be5868d768b5"
+ },
+ {
+  "name": "streetlamp",
+  "type": "streetlamp",
+  "seed": 1,
+  "tris": 108,
+  "objects": 3,
+  "glb_bytes": 8252,
+  "recipe_bytes": 88,
+  "geometry_hash": "3730b43ddafd989fcf3782eee41d7e0c9c7b4a6ccb6d19f5e995cc8a3864c737"
+ },
+ {
+  "name": "traffic_light",
+  "type": "traffic_light",
+  "seed": 2,
+  "tris": 148,
+  "objects": 4,
+  "glb_bytes": 10304,
+  "recipe_bytes": 81,
+  "geometry_hash": "46a5bd60849aa50af34cd8d6b36a851f5b0cb4c688a0cc51b9dafb42db15d5aa"
+ },
+ {
+  "name": "dumpster",
+  "type": "dumpster",
+  "seed": 3,
+  "tris": 148,
+  "objects": 2,
+  "glb_bytes": 9212,
+  "recipe_bytes": 71,
+  "geometry_hash": "f69c358f3b2051ff452634f5564e82439c9212ee4a44d543947fe74a54df198b"
+ },
+ {
+  "name": "barricade",
+  "type": "barricade",
+  "seed": 4,
+  "tris": 156,
+  "objects": 5,
+  "glb_bytes": 12788,
+  "recipe_bytes": 73,
+  "geometry_hash": "cc185ddef70cd02fd12cdd992760dc1e6bb7f14360ef917b35de2c66f38f8b74"
+ },
+ {
+  "name": "billboard_a",
+  "type": "billboard",
+  "seed": 5,
+  "tris": 200,
+  "objects": 5,
+  "glb_bytes": 15152,
+  "recipe_bytes": 88,
+  "geometry_hash": "22afc8094ab853290a1c40a6a1d1d6520a7c52b8d81ed8afdf9db06a4fbe01de"
+ },
+ {
+  "name": "power_pole",
+  "type": "power_pole",
+  "seed": 6,
+  "tris": 168,
+  "objects": 3,
+  "glb_bytes": 11028,
+  "recipe_bytes": 75,
+  "geometry_hash": "413d05eb55352f0903258a2a02456068c37d61c40b1e339f7b2a63c0e02f4a1d"
+ },
+ {
+  "name": "motel_a",
+  "type": "motel",
+  "seed": 1212,
+  "tris": 2956,
+  "objects": 23,
+  "glb_bytes": 172452,
+  "recipe_bytes": 121,
+  "geometry_hash": "dc3ac3a068f8c62484ecb6c422bebd1a6136b7f339ecc6c4353831d46eac8608"
+ },
+ {
+  "name": "motel_b",
+  "type": "motel",
+  "seed": 1313,
+  "tris": 3748,
+  "objects": 29,
+  "glb_bytes": 222628,
+  "recipe_bytes": 139,
+  "geometry_hash": "e57698aaaf11f1b4db60a6e69b27a0caed7b0cd34ad8eae1106189c19c64e484"
+ },
+ {
+  "name": "gas_station_a",
+  "type": "gas_station",
+  "seed": 1414,
+  "tris": 1446,
+  "objects": 27,
+  "glb_bytes": 96720,
+  "recipe_bytes": 133,
+  "geometry_hash": "cf5bb84450ac099d33a1b87738037b15a4d7152ea2719791358ea4af63f077d1"
+ },
+ {
+  "name": "gas_station_b",
+  "type": "gas_station",
+  "seed": 1515,
+  "tris": 2888,
+  "objects": 30,
+  "glb_bytes": 175356,
+  "recipe_bytes": 151,
+  "geometry_hash": "a60acbc8353d64b0402d18a4369cd8761b3be7b3afa399918529cff9a6aef593"
+ },
+ {
+  "name": "apartment_wrecked",
+  "type": "apartment",
+  "seed": 1616,
+  "tris": 3550,
+  "objects": 21,
+  "glb_bytes": 209992,
+  "recipe_bytes": 155,
+  "geometry_hash": "71f6e3577a0de03f4c98fda14f60f9a20df6cb1ffa2f1c6bf6aa7752e0d660bc"
+ },
+ {
+  "name": "diner_wrecked",
+  "type": "diner",
+  "seed": 1717,
+  "tris": 1720,
+  "objects": 17,
+  "glb_bytes": 107148,
+  "recipe_bytes": 142,
+  "geometry_hash": "cd1fce516e03224e0b992bef45e1d74de997a2e963ec1380cd5e4cc548d04219"
+ },
+ {
+  "name": "store_wrecked",
+  "type": "store",
+  "seed": 1818,
+  "tris": 1854,
+  "objects": 21,
+  "glb_bytes": 118332,
+  "recipe_bytes": 143,
+  "geometry_hash": "1edd5ebffbc3b5080ebeb773a8305a6938271ce8f0e3cd73bb2fea3039563646"
+ },
+ {
+  "name": "warehouse_wrecked",
+  "type": "warehouse",
+  "seed": 1919,
+  "tris": 2690,
+  "objects": 19,
+  "glb_bytes": 161524,
+  "recipe_bytes": 153,
+  "geometry_hash": "92c7abe5fd52b5fe45c8ba92d9c2008351590fff8733ba3984e2021893f6fefb"
+ }
+]
