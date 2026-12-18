@@ -329,6 +329,60 @@ function nextWave(){
 let centerT=null; function showCenter(t,s){let el=document.getElementById('centerMsg');el.innerHTML=`<h2>${t}</h2><p>${s}</p>`;el.style.transition='opacity .35s';el.style.opacity=1; clearTimeout(centerT); centerT=setTimeout(()=>el.style.opacity=0,1500)}
 let toastT=null; function showToast(t){let el=document.getElementById('toast');el.textContent=t;el.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>el.style.display='none',1600)}
 let hmT=null; function showHitmarker(color,kill){let hm=document.getElementById('hitmarker');hm.style.color=color;hm.style.opacity=1;hm.style.transform='translate(-50%,-50%) scale('+(kill?1.7:1.3)+')';clearTimeout(hmT);hmT=setTimeout(()=>{hm.style.opacity=0;hm.style.transform='translate(-50%,-50%) scale(1)'},kill?170:110)}
+
+// SPRING-DAMPER HIT REACTIONS — fake active ragdoll: PD springs per body, no physics engine, no jellydoll snap
+const SPRING_CFG={walker:{kp:90,kd:9.5,mass:1},runner:{kp:80,kd:8.2,mass:.85},crawler:{kp:78,kd:8.4,mass:.75},brute:{kp:170,kd:19,mass:2.4},hound:{kp:115,kd:12,mass:.85}};
+function ensureSpring(z){ if(!z.spr) z.spr={x:0,y:0,vx:0,vy:0,rot:0,vrot:0,str:1,hx:0,hy:0,hvx:0,hvy:0,arm:0,av:0}; if(!z.wounds) z.wounds=[]; return z.spr; }
+function applyHitImpulse(z,dx,dy,power,hitX,hitY,isHead){
+ let s=ensureSpring(z), cfg=SPRING_CFG[z.type]||SPRING_CFG.walker;
+ let p=Math.max(.15,Math.min(2.2,power))/cfg.mass;
+ let dl=Math.hypot(dx,dy)||1; dx/=dl; dy/=dl;
+ s.vx+=dx*145*p; s.vy+=dy*145*p; let _sp=Math.hypot(s.vx,s.vy); if(_sp>320){s.vx*=320/_sp;s.vy*=320/_sp;}
+ let ox=(hitX!==undefined?hitX-z.x:0), oy=(hitY!==undefined?hitY-z.y:0);
+ let torque=(ox*dy-oy*dx)/Math.max(10,z.r); // off-centre hits twist the body
+ s.vrot+=torque*5*p+(isHead?(Math.random()-.5)*1.1*p:0);
+ s.hvx+=dx*125*p*(isHead?1.7:1); s.hvy+=dy*125*p*(isHead?1.7:1); // head lags slack
+ s.av+=(torque*3+(Math.random()-.5))*p; // arms flail opposite the shove
+ s.str=Math.max(.18,s.str-.38*Math.min(1.4,p)); // muscles give on impact, then recover
+ z.stagger=Math.max(z.stagger||0,Math.round(120+150*Math.min(1.5,p)*(z.type==='brute'?.45:1)));
+ if(hitX!==undefined&&z.type!=='hound'){
+  let ca=Math.cos(-z.angle),sa=Math.sin(-z.angle),lx=ox*ca-oy*sa,ly=ox*sa+oy*ca;
+  z.wounds.push({lx:lx,ly:ly,r:3.5+Math.min(5,p*3),seed:Math.random()*10});
+  if(z.wounds.length>2) z.wounds.shift(); // L4D2 rule: max 2 active wounds
+  return {lx:lx,ly:ly};
+ }
+ return null;
+}
+function applyLimbDamage(z,local,dmg){
+ if(!local||!dmg||z.dead||z.type==='brute'||z.type==='hound') return;
+ let R=z.r;
+ if(local.lx>R*.15&&Math.abs(local.ly)>R*.38&&!z.armGone){
+  z.armHp=(z.armHp===undefined?z.maxHp*.38:z.armHp)-dmg;
+  if(z.armHp<=0){ z.armGone=local.ly<0?-1:1; bloodBurst(z.x,z.y,14); if(z.spr)z.spr.av+=(local.ly<0?2.2:-2.2); floaters.push({x:z.x,y:z.y-z.r-16,txt:'ARM OFF',life:42,color:'#ff8a5c'}); }
+ } else if(local.lx<-R*.35&&z.type!=='crawler'){
+  z.legHp=(z.legHp===undefined?z.maxHp*.45:z.legHp)-dmg;
+  if(z.legHp<=0){ z.type='crawler'; z.spd=Math.min(z.spd,1.65); z.r=13; bloodBurst(z.x,z.y,16); floaters.push({x:z.x,y:z.y-30,txt:'LEGS GONE',life:46,color:'#ff8a5c'}); }
+ }
+}
+function updateSpring(z,dtMs){
+ let s=ensureSpring(z), cfg=SPRING_CFG[z.type]||SPRING_CFG.walker;
+ s.str=Math.min(1,s.str+dtMs/1100); // strength recovery ~1.1s
+ let kp=cfg.kp*(.32+.68*s.str), kd=cfg.kd*(.55+.45*s.str);
+ let steps=Math.max(1,Math.ceil(dtMs/8)), h=(dtMs/1000)/steps;
+ for(let i=0;i<steps;i++){
+  s.vx+=(-kp*s.x-kd*s.vx)*h; s.vy+=(-kp*s.y-kd*s.vy)*h; s.x+=s.vx*h; s.y+=s.vy*h;
+  s.vrot+=(-kp*1.25*s.rot-kd*1.15*s.vrot)*h; s.rot+=s.vrot*h;
+  let kpH=150*(.4+.6*s.str), kdH=18*(.6+.4*s.str);
+  s.hvx+=(-kpH*s.hx-kdH*s.hvx)*h; s.hvy+=(-kpH*s.hy-kdH*s.hvy)*h; s.hx+=s.hvx*h; s.hy+=s.hvy*h;
+  s.av+=(-58*s.arm-8.5*s.av)*h; s.arm+=s.av*h;
+ }
+ let lim=z.r*1.05,_m=Math.hypot(s.x,s.y); if(_m>lim){s.x*=lim/_m;s.y*=lim/_m;}
+ s.rot=Math.max(-.55,Math.min(.55,s.rot));
+ s.hx=Math.max(-11,Math.min(11,s.hx)); s.hy=Math.max(-11,Math.min(11,s.hy));
+ s.arm=Math.max(-.85,Math.min(.85,s.arm));
+ if(Math.abs(s.x)<.02&&Math.abs(s.vx)<.5){s.x=0;s.vx=0} if(Math.abs(s.y)<.02&&Math.abs(s.vy)<.5){s.y=0;s.vy=0}
+ if(Math.abs(s.rot)<.001&&Math.abs(s.vrot)<.02){s.rot=0;s.vrot=0}
+}
 function spawnZombie(){
  let wave=game.wave, roll=Math.random(), type='walker';
  if(game.dogRound) type='hound';
@@ -339,7 +393,7 @@ function spawnZombie(){
  brute:{hp:620+wave*95,spd:.68,r:32,dmg:24,color:'#7f1d1d'},
  hound:{hp:70+wave*9,spd:2.55,r:14,dmg:8,color:'#292524'}}[type];
  let mul=diffMul[difficulty];
- let z={x:0,y:0,type,hp:cfg.hp*mul.hp,maxHp:cfg.hp*mul.hp,spd:cfg.spd*mul.spd*(0.9+Math.random()*.2),r:cfg.r,dmg:cfg.dmg*mul.dmg,color:cfg.color,angle:0,wob:Math.random()*Math.PI*2,atkCd:320,hitFlash:0,stagger:0,slow:0,state:'chase',barrier:null,killedBy:'body',nukeKill:false,seed:Math.random()*1000};
+ let z={x:0,y:0,type,hp:cfg.hp*mul.hp,maxHp:cfg.hp*mul.hp,spd:cfg.spd*mul.spd*(0.9+Math.random()*.2),r:cfg.r,dmg:cfg.dmg*mul.dmg,color:cfg.color,angle:0,wob:Math.random()*Math.PI*2,atkCd:320,hitFlash:0,stagger:0,slow:0,state:'chase',barrier:null,killedBy:'body',nukeKill:false,seed:Math.random()*1000,spr:{x:0,y:0,vx:0,vy:0,rot:0,vrot:0,str:1,hx:0,hy:0,hvx:0,hvy:0,arm:0,av:0},wounds:[],armHp:cfg.hp*mul.hp*.38,legHp:cfg.hp*mul.hp*.45,armGone:0};
  if(type==='hound'){ let s=Math.floor(Math.random()*4);
   if(s===0){z.x=200+Math.random()*(WORLD.w-400);z.y=150} if(s===1){z.x=200+Math.random()*(WORLD.w-400);z.y=WORLD.h-150} if(s===2){z.x=150;z.y=200+Math.random()*(WORLD.h-400)} if(s===3){z.x=WORLD.w-150;z.y=200+Math.random()*(WORLD.h-400)}
   for(let i=0;i<14;i++) particles.push({x:z.x,y:z.y,vx:(Math.random()-.5)*5,vy:(Math.random()-.5)*5,life:16,max:16,color:'#93c5fd',size:2+Math.random()*3,type:'spark'});
@@ -383,14 +437,14 @@ function fire(){
 let meleeFx=null;
 function melee(){
  if(game.meleeCd>0) return; game.meleeCd=420; meleeFx={t:game.time,angle:player.angle}; beep(320,.09,'square',.08,-190); noiseHit(.07,'bandpass',900,.10,300);
- zombies.forEach(z=>{if(Math.hypot(z.x-player.x,z.y-player.y)<62){z.killedBy='melee'; z.hp-=game.insta>0?99999:65; z.hitFlash=9; z.stagger=260; if(z.state==='chase'){z.x+=Math.cos(player.angle)*28; z.y+=Math.sin(player.angle)*28} bloodBurst(z.x,z.y,10); addPoints(10); showHitmarker('#ffffff',z.hp<=0); checkKill(z)}});
+ zombies.forEach(z=>{if(Math.hypot(z.x-player.x,z.y-player.y)<62){z.killedBy='melee'; z.hp-=game.insta>0?99999:65; z.hitFlash=9; let _loc=applyHitImpulse(z,Math.cos(player.angle),Math.sin(player.angle),1.35,z.x+Math.cos(player.angle)*z.r*.4,z.y+Math.sin(player.angle)*z.r*.4,false); applyLimbDamage(z,_loc,game.insta>0?0:65); bloodBurst(z.x,z.y,10); addPoints(10); showHitmarker('#ffffff',z.hp<=0); checkKill(z)}});
 }
 function bloodBurst(x,y,n=12){ blood.push({x,y,r:8+Math.random()*18,alpha:.55}); if(blood.length>220) blood.splice(0,blood.length-220); for(let i=0;i<n;i++) particles.push({x,y,vx:(Math.random()-.5)*4,vy:(Math.random()-.5)*4,life:22,max:22,color:'#991b1b',size:2+Math.random()*3,type:'blood'})}
 function checkKill(z){ if(z.hp>0||z.dead) return; z.dead=true; game.kills++;
  let pts=z.nukeKill?0:(z.killedBy==='head'?100:z.killedBy==='melee'?130:60); if(z.type==='brute'&&!z.nukeKill)pts+=400;
  let got=addPoints(pts); if(got>0) floaters.push({x:z.x,y:z.y-20,txt:'+'+got,life:50,color:'#ffb703'}); bloodBurst(z.x,z.y,22);
  if(z.killedBy==='head'){ let hx=z.x+Math.cos(z.angle)*z.r*.42, hy=z.y+Math.sin(z.angle)*z.r*.42; for(let i=0;i<8;i++) particles.push({x:hx,y:hy,vx:(Math.random()-.5)*5.5,vy:(Math.random()-.5)*5.5,life:26,max:26,color:i%2?'#d9cfba':'#8f1210',size:1.5+Math.random()*2.2,type:'gore'}); }
- corpses.push({x:z.x,y:z.y,angle:z.angle,type:z.type,r:z.r,seed:z.seed||1,age:0}); if(corpses.length>42) corpses.splice(0,corpses.length-42);
+ corpses.push({x:z.x,y:z.y,angle:z.angle,type:z.type,r:z.r,seed:z.seed||1,age:0,sprX:z.spr?z.spr.x:0,sprY:z.spr?z.spr.y:0,sprRot:z.spr?z.spr.rot:0,armGone:z.armGone||0}); if(corpses.length>42) corpses.splice(0,corpses.length-42);
  let r=Math.random(), drop=null;
  if(z.type==='hound'&&game.dogRound&&game.toSpawn===0&&!zombies.some(o=>!o.dead)){ drop='maxammo'; game.dogReward=true; } // Enemy Intel promise: last hellhound drops Max Ammo
  if(r<.022)drop='nuke'; else if(r<.047)drop='maxammo'; else if(r<.072)drop='double'; else if(r<.097)drop='insta'; else if(r<.117)drop='carpenter';
@@ -534,25 +588,25 @@ function loop(ts){requestAnimationFrame(loop); let dt=Math.min(32,ts-last||16); 
  bullets=bullets.filter(b=>{ if(b.life<=0) return false; if(collides(b.x,b.y,2)){ scorch.push({x:b.x,y:b.y,age:0,r:3+Math.random()*4}); if(scorch.length>70) scorch.splice(0,scorch.length-70); for(let i=0;i<4;i++) particles.push({x:b.x,y:b.y,vx:(Math.random()-.5)*3,vy:(Math.random()-.5)*3,life:13,max:13,color:Math.random()<.55?'#d8c9a3':'#ffb02e',size:1.4+Math.random()*1.8,type:'spark'}); particles.push({x:b.x,y:b.y,vx:0,vy:-.2,life:20,max:20,color:'#8f8a7c',size:3,type:'smoke'}); return false } return true });
  // bullet vs zombie
  bullets.forEach(b=>{ for(let z of zombies){ if(z.dead) continue; let d=Math.hypot(z.x-b.x,z.y-b.y); if(d<z.r+3){ let isHead=d<z.r*.45; let dmg=b.dmg*(isHead?b.head:1)*(0.9+Math.random()*.2); // distance falloff
-   dmg*= Math.max(.55,1 - ( (w.range - b.life*w.vel) / w.range)*.35); if(game.insta>0) dmg=99999; z.killedBy=isHead?'head':'body'; z.hp-=dmg; z.hitFlash=9; z.stagger=210; if(z.type!=='brute'){ let kb=(z.type==='hound'?0.08:0.16), nx2=z.x+b.vx*kb*10*.16, ny2=z.y+b.vy*kb*10*.16; if(!collides(nx2,z.y,z.r*.8)) z.x=nx2; if(!collides(z.x,ny2,z.r*.8)) z.y=ny2; } bloodBurst(b.x,b.y,isHead?9:5); floaters.push({x:z.x,y:z.y-z.r-6,txt:Math.round(dmg)+(isHead?' CRIT!':''),life:28,color:isHead?'#ff3b30':'#fff'}); addPoints(10); showHitmarker(isHead?'#ff3b30':'#ffffff',z.hp<=0); zombieHit(); checkKill(z); if(b.pierce>0){b.pierce--} else {b.life=0} break } } });
+   dmg*= Math.max(.55,1 - ( (w.range - b.life*w.vel) / w.range)*.35); if(game.insta>0) dmg=99999; z.killedBy=isHead?'head':'body'; z.hp-=dmg; z.hitFlash=9; let _loc=applyHitImpulse(z,b.vx,b.vy,(game.insta>0?90:dmg)/58,b.x,b.y,isHead); applyLimbDamage(z,_loc,game.insta>0?0:dmg); bloodBurst(b.x,b.y,isHead?9:5); floaters.push({x:z.x,y:z.y-z.r-6,txt:Math.round(dmg)+(isHead?' CRIT!':''),life:28,color:isHead?'#ff3b30':'#fff'}); addPoints(10); showHitmarker(isHead?'#ff3b30':'#ffffff',z.hp<=0); zombieHit(); checkKill(z); if(b.pierce>0){b.pierce--} else {b.life=0} break } } });
  zombies=zombies.filter(z=>!z.dead);
  // zombies AI — window states first, then open chase
- zombies.forEach(z=>{z.wob+=.08; z.hitFlash=Math.max(0,z.hitFlash-1); z.stagger=Math.max(0,(z.stagger||0)-dt);
+ zombies.forEach(z=>{z.wob+=.08; z.hitFlash=Math.max(0,z.hitFlash-1); z.stagger=Math.max(0,(z.stagger||0)-dt); updateSpring(z,dt);
   // badly wounded zombies drip a blood trail as they shamble; feet ripple puddles
   if(z.state==='chase'){ if(z.hp<z.maxHp*.45&&Math.random()<dt/650){ blood.push({x:z.x+(Math.random()-.5)*12,y:z.y+(Math.random()-.5)*12,r:5+Math.random()*8,alpha:.5}); if(blood.length>220) blood.splice(0,blood.length-220); } if(Math.random()<.06&&puddleAt(z.x,z.y)) ripples.push({x:z.x,y:z.y+6,r:3,life:520,max:520}); }
   let dxp=player.x-z.x, dyp=player.y-z.y, distP=Math.hypot(dxp,dyp);
   if(z.state==='chase'){
    let a=Math.atan2(dyp,dxp); z.angle=a;
-   if(distP>z.r+player.r-2){ let spdF=(z.stagger>0?.22:1)*(z.hp<z.maxHp*.35?.72:1); let vx=Math.cos(a)*z.spd*spdF, vy=Math.sin(a)*z.spd*spdF;
+   if(distP>z.r+player.r-2){ let spdF=(z.stagger>0?(.18+.45*(z.spr?z.spr.str:1)):1)*(z.hp<z.maxHp*.35?.72:1); let vx=Math.cos(a)*z.spd*spdF, vy=Math.sin(a)*z.spd*spdF;
     zombies.forEach(o=>{if(o!==z&&o.state==='chase'){let dd=Math.hypot(z.x-o.x,z.y-o.y); if(dd<z.r+o.r&&dd>0){vx+=(z.x-o.x)/dd*.35; vy+=(z.y-o.y)/dd*.35}}});
     let zx=z.x+vx*(dt/16), zy=z.y+vy*(dt/16); if(!collides(zx,z.y,z.r*.8)) z.x=zx; if(!collides(z.x,zy,z.r*.8)) z.y=zy;
    } else { z.atkCd-=dt; if(z.atkCd<=0){damagePlayer(z.dmg,z.x,z.y); z.atkCd=820; if(z.type==='brute') cam.shake=14; } }
   } else {
    let b=z.barrier, v=barrierVec(b);
    if(distP<z.r+player.r+6){ z.angle=Math.atan2(dyp,dxp); z.atkCd-=dt; if(z.atkCd<=0){damagePlayer(z.dmg*.8,z.x,z.y); z.atkCd=850;} }
-   else if(z.state==='window'){ let tx=b.x-v.x*30, ty=b.y-v.y*30, d=Math.hypot(tx-z.x,ty-z.y), a=Math.atan2(ty-z.y,tx-z.x); z.angle=a; if(d<7){ z.state=b.boards>0?'tear':'enter'; } else { z.x+=Math.cos(a)*z.spd*(dt/16); z.y+=Math.sin(a)*z.spd*(dt/16); } }
+   else if(z.state==='window'){ let tx=b.x-v.x*30, ty=b.y-v.y*30, d=Math.hypot(tx-z.x,ty-z.y), a=Math.atan2(ty-z.y,tx-z.x); z.angle=a; if(d<7){ z.state=b.boards>0?'tear':'enter'; } else { let _sf=z.stagger>0?.35:1; z.x+=Math.cos(a)*z.spd*_sf*(dt/16); z.y+=Math.sin(a)*z.spd*_sf*(dt/16); } }
    else if(z.state==='tear'){ z.angle=Math.atan2(v.y,v.x); if(b.boards<=0) z.state='enter'; }
-   else if(z.state==='enter'){ let tx=b.x+v.x*70, ty=b.y+v.y*70, d=Math.hypot(tx-z.x,ty-z.y), a=Math.atan2(ty-z.y,tx-z.x); z.angle=a; if(d<9) z.state='chase'; else { z.x+=Math.cos(a)*z.spd*(dt/16); z.y+=Math.sin(a)*z.spd*(dt/16); } }
+   else if(z.state==='enter'){ let tx=b.x+v.x*70, ty=b.y+v.y*70, d=Math.hypot(tx-z.x,ty-z.y), a=Math.atan2(ty-z.y,tx-z.x); z.angle=a; if(d<9) z.state='chase'; else { let _sf=z.stagger>0?.35:1; z.x+=Math.cos(a)*z.spd*_sf*(dt/16); z.y+=Math.sin(a)*z.spd*_sf*(dt/16); } }
   }});
  // barrier tearing — grouped zombies rip boards down over time
  BARRIERS.forEach(b=>{ let n=0; zombies.forEach(z=>{if(z.state==='tear'&&z.barrier===b)n++}); if(n>0&&b.boards>0){ b.tearAcc+=dt*Math.min(n,3); if(b.tearAcc>=1050){ b.tearAcc=0; b.boards--; beep(110,.09,'square',.07,-30); for(let i=0;i<5;i++) particles.push({x:b.x+(Math.random()-.5)*60,y:b.y+(Math.random()-.5)*10,vx:(Math.random()-.5)*2,vy:Math.random()*1.5,life:18,max:18,color:'#a16207',size:2+Math.random()*2,type:'wood'}); } } else if(n===0) b.tearAcc=Math.max(0,b.tearAcc-dt*.4); });
@@ -670,7 +724,8 @@ function drawGunShape(w,kick,pap){
 function drawZombieFigure(z){
  let seed=z.seed||1, sh=SHIRTS[Math.floor(hash1(seed)*SHIRTS.length)], pn=PANTS[Math.floor(hash1(seed+9)*PANTS.length)], sk=SKIN_TONES[Math.floor(hash1(seed+4)*SKIN_TONES.length)];
  let dmgFrac=1-Math.max(0,z.hp/z.maxHp), step=Math.sin(z.wob*5.2), sway=Math.sin(z.wob*2.6);
- ctx.save(); ctx.translate(z.x,z.y); ctx.rotate(z.angle+Math.sin(z.wob*3.4)*.09*dmgFrac+(z.hitFlash>0?(Math.random()-.5)*.07:0));
+ let _s=ensureSpring(z),_ca=Math.cos(-z.angle),_sa=Math.sin(-z.angle),_slx=_s.x*_ca-_s.y*_sa,_sly=_s.x*_sa+_s.y*_ca,_hlx=_s.hx*_ca-_s.hy*_sa,_hly=_s.hx*_sa+_s.hy*_ca;
+ ctx.save(); ctx.translate(z.x,z.y); ctx.rotate(z.angle+Math.sin(z.wob*3.4)*.09*dmgFrac);
  softShadow(2,7,z.r*1.25,z.r*.8,.4);
  ctx.strokeStyle=z.hitFlash>0?'rgba(255,255,255,.95)':'rgba(255,96,64,.42)'; ctx.lineWidth=z.hitFlash>0?3:2; ctx.shadowColor=z.hitFlash>0?'#fff':'rgba(255,60,30,.55)'; ctx.shadowBlur=z.hitFlash>0?12:6; ctx.beginPath(); ctx.ellipse(0,0,z.r*1.12,z.r*.92,0,0,7); ctx.stroke(); ctx.shadowBlur=0;
  if(z.hitFlash>0){ ctx.globalAlpha=Math.min(.6,z.hitFlash/9*.6); ctx.fillStyle='#fff'; ctx.beginPath(); ctx.ellipse(0,0,z.r*1.05,z.r*.85,0,0,7); ctx.fill(); ctx.globalAlpha=1; }
@@ -678,12 +733,13 @@ function drawZombieFigure(z){
    ctx.strokeStyle='#1c1917'; ctx.lineWidth=3.4; ctx.lineCap='round';
    let lg=Math.sin(z.wob*9)*5;
    [[-9,-6,lg],[9,-6,-lg],[-9,6,-lg],[9,6,lg]].forEach(L=>{ctx.beginPath();ctx.moveTo(L[0],L[1]);ctx.lineTo(L[0]+L[2]*.6,L[1]*1.7);ctx.stroke()});
+   ctx.save(); ctx.translate(_slx,_sly); ctx.rotate(_s.rot);
    ctx.beginPath(); ctx.ellipse(0,0,z.r*1.3,z.r*.6,0,0,7); ctx.fillStyle=z.hitFlash?'#fca5a5':'#2b2724'; ctx.fill();
    ctx.fillStyle='rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(-3,0,z.r*.8,z.r*.4,.3,0,7); ctx.fill();
    ctx.beginPath(); ctx.arc(z.r*1.18,0,z.r*.48,0,7); ctx.fillStyle=z.hitFlash?'#fecaca':'#211d1a'; ctx.fill();
    ctx.fillStyle='#171412'; ctx.beginPath(); ctx.moveTo(z.r*1.05,-z.r*.42); ctx.lineTo(z.r*1.3,-z.r*.72); ctx.lineTo(z.r*1.38,-z.r*.3); ctx.closePath(); ctx.fill(); ctx.beginPath(); ctx.moveTo(z.r*1.05,z.r*.42); ctx.lineTo(z.r*1.3,z.r*.72); ctx.lineTo(z.r*1.38,z.r*.3); ctx.closePath(); ctx.fill();
    ctx.fillStyle='#ff8a2a'; ctx.shadowColor='#f97316'; ctx.shadowBlur=13; ctx.beginPath(); ctx.arc(z.r*1.32,-3.2,2.9,0,7); ctx.arc(z.r*1.32,3.2,2.9,0,7); ctx.fill(); ctx.shadowBlur=0;
-   ctx.strokeStyle='#211d1a'; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(-z.r*1.25,0); ctx.quadraticCurveTo(-z.r*1.75,Math.sin(z.wob*7)*6,-z.r*2.05,Math.sin(z.wob*7)*3); ctx.stroke();
+   ctx.strokeStyle='#211d1a'; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(-z.r*1.25,0); ctx.quadraticCurveTo(-z.r*1.75,Math.sin(z.wob*7)*6+_s.arm*7,-z.r*2.05,Math.sin(z.wob*7)*3+_s.arm*10); ctx.stroke(); ctx.restore();
    if(z.hp<z.maxHp){ ctx.save(); ctx.rotate(-z.angle); let bw=z.r*1.9; ctx.fillStyle='rgba(0,0,0,.72)'; ctx.fillRect(-bw/2-1,-z.r-14,bw+2,6); ctx.fillStyle=z.hp/z.maxHp>.4?'#e10600':'#ffb703'; ctx.fillRect(-bw/2,-z.r-13,bw*Math.max(0,z.hp/z.maxHp),4); ctx.restore(); }
    ctx.restore(); return;
  }
@@ -693,6 +749,7 @@ function drawZombieFigure(z){
  ctx.beginPath(); ctx.ellipse(-R*.42,-R*.52+step*1.5,R*.34,R*.24,0,0,7); ctx.fill();
  ctx.beginPath(); ctx.ellipse(-R*.42,R*.52-step*1.5,R*.34,R*.24,0,0,7); ctx.fill();
  // trailing arm for crawler drag
+ ctx.save(); ctx.translate(_slx,_sly); ctx.rotate(_s.rot);
  // torso — torn clothing with shading
  ctx.beginPath(); ctx.ellipse(crawl?-R*.1:0,0,R*(crawl?1.25:1),R*.8,0,0,7);
  let tg=ctx.createLinearGradient(-R,-R,R,R); tg.addColorStop(0,sh); tg.addColorStop(1,'rgba(0,0,0,.38)'); ctx.fillStyle=z.hitFlash?'#f3b1a6':tg; ctx.fill();
@@ -703,32 +760,34 @@ function drawZombieFigure(z){
  ctx.beginPath(); ctx.ellipse(-R*.2,-R*.3,R*.2,R*.13,.6,0,7); ctx.fill();
  if(dmgFrac>.25){ ctx.fillStyle='rgba(96,12,10,.66)'; ctx.beginPath(); ctx.ellipse(R*.15,R*.12,R*.34,R*.24,.4,0,7); ctx.fill(); ctx.beginPath(); ctx.ellipse(-R*.3,-R*.05,R*.2,R*.13,0,0,7); ctx.fill(); }
  if(dmgFrac>.6){ ctx.fillStyle='rgba(70,6,6,.8)'; ctx.beginPath(); ctx.ellipse(0,0,R*.5,R*.34,0,0,7); ctx.fill(); }
+ (z.wounds||[]).forEach(wd=>{ ctx.fillStyle='rgba(70,6,6,.88)'; ctx.beginPath(); ctx.ellipse(wd.lx,wd.ly,wd.r,wd.r*.72,wd.seed,0,7); ctx.fill(); ctx.fillStyle='rgba(140,18,14,.75)'; ctx.beginPath(); ctx.ellipse(wd.lx,wd.ly,wd.r*.48,wd.r*.34,wd.seed+1,0,7); ctx.fill(); });
  // arms reaching forward, swaying — sleeves then bare forearms + hands
  let aw=brute?9:6.5;
  ctx.lineCap='round';
- [[-1,sway*3],[1,-sway*3]].forEach((s,ai)=>{ if(ai===1&&hash1(seed+51)>.78) return; // torn off at the shoulder — some of them are missing an arm
+ [[-1,sway*3],[1,-sway*3]].forEach((s,ai)=>{ if(z.armGone===s[0]) return; if(ai===1&&hash1(seed+51)>.78) return; // torn off at the shoulder — some of them are missing an arm
    let sy=s[0]*(R*.62), reach=R*(crawl?1.5:1.06)+s[1]*.4;
    ctx.strokeStyle=sh; ctx.lineWidth=aw; ctx.beginPath(); ctx.moveTo(R*.3,sy); ctx.lineTo(R*.3+reach*.55,sy+s[0]*3+s[1]); ctx.stroke();
-   ctx.strokeStyle=z.hitFlash?'#e8a293':(dmgFrac>.55&&s[0]<0?'#cdc2ab':sk); ctx.lineWidth=aw-1.6; ctx.beginPath(); ctx.moveTo(R*.3+reach*.5,sy+s[0]*3+s[1]); ctx.lineTo(R*.3+reach,sy+s[0]*5+s[1]*1.6); ctx.stroke();
-   ctx.fillStyle=z.hitFlash?'#e8a293':sk; ctx.beginPath(); ctx.arc(R*.3+reach+2,sy+s[0]*5+s[1]*1.6,3.1,0,7); ctx.fill();
+   ctx.strokeStyle=z.hitFlash?'#e8a293':(dmgFrac>.55&&s[0]<0?'#cdc2ab':sk); ctx.lineWidth=aw-1.6; ctx.beginPath(); ctx.moveTo(R*.3+reach*.5,sy+s[0]*3+s[1]); ctx.lineTo(R*.3+reach-Math.abs(_s.arm)*4,sy+s[0]*5+s[1]*1.6+_s.arm*7*s[0]); ctx.stroke();
+   ctx.fillStyle=z.hitFlash?'#e8a293':sk; ctx.beginPath(); ctx.arc(R*.3+reach+2-Math.abs(_s.arm)*4,sy+s[0]*5+s[1]*1.6+_s.arm*7*s[0],3.1,0,7); ctx.fill();
  });
  // head — pale skin, hair patch, glowing dead eyes, dark mouth
- ctx.beginPath(); ctx.arc(R*.42,0,R*.47,0,7); ctx.fillStyle=z.hitFlash?'#f6c4b8':sk; ctx.fill();
- if(hash1(seed+21)>.3){ ctx.fillStyle=['#241d16','#3a2c1c','#191919','#4a3826'][Math.floor(hash1(seed+30)*4)]; ctx.beginPath(); ctx.arc(R*.36,0,R*.47,Math.PI*.55,Math.PI*1.45); ctx.fill(); }
- ctx.fillStyle='#0d0b09'; ctx.beginPath(); ctx.ellipse(R*.78,0,2.6,1.7,0,0,7); ctx.fill();
- ctx.fillStyle=game.insta>0?'#fde047':'#ff2d20'; ctx.shadowColor='#ff2d20'; ctx.shadowBlur=11; ctx.beginPath(); ctx.arc(R*.66,-3.2,2.5,0,7); ctx.arc(R*.66,3.2,2.5,0,7); ctx.fill(); ctx.shadowBlur=0;
+ ctx.beginPath(); ctx.arc(R*.42+_hlx,_hly,R*.47,0,7); ctx.fillStyle=z.hitFlash?'#f6c4b8':sk; ctx.fill();
+ if(hash1(seed+21)>.3){ ctx.fillStyle=['#241d16','#3a2c1c','#191919','#4a3826'][Math.floor(hash1(seed+30)*4)]; ctx.beginPath(); ctx.arc(R*.36+_hlx,_hly,R*.47,Math.PI*.55,Math.PI*1.45); ctx.fill(); }
+ ctx.fillStyle='#0d0b09'; ctx.beginPath(); ctx.ellipse(R*.78+_hlx,_hly,2.6,1.7,0,0,7); ctx.fill();
+ ctx.fillStyle=game.insta>0?'#fde047':'#ff2d20'; ctx.shadowColor='#ff2d20'; ctx.shadowBlur=11; ctx.beginPath(); ctx.arc(R*.66+_hlx,-3.2+_hly,2.5,0,7); ctx.arc(R*.66+_hlx,3.2+_hly,2.5,0,7); ctx.fill(); ctx.shadowBlur=0;
+ ctx.restore();
  if(z.hp<z.maxHp){ ctx.save(); ctx.rotate(-(z.angle+Math.sin(z.wob*3.4)*.09*dmgFrac)); let bw=R*1.7,bx=-bw/2,by=-R-13; ctx.fillStyle='rgba(0,0,0,.72)'; ctx.fillRect(bx-1,by-1,bw+2,6); ctx.fillStyle=z.hp/z.maxHp>.4?'#e10600':'#ffb703'; ctx.fillRect(bx,by,bw*Math.max(0,z.hp/z.maxHp),4); ctx.restore(); }
  ctx.restore();
 }
 function drawCorpse(c){
  let a=Math.min(1,c.age/600)*Math.max(0,1-Math.max(0,c.age-20000)/6000);
- ctx.save(); ctx.translate(c.x,c.y); ctx.rotate(c.angle); ctx.globalAlpha=a;
+ let _settle=Math.exp(-c.age/420); ctx.save(); ctx.translate(c.x+(c.sprX||0)*_settle,c.y+(c.sprY||0)*_settle); ctx.rotate(c.angle+(c.sprRot||0)*_settle); ctx.globalAlpha=a;
  let pool=Math.min(1,c.age/2500);
  ctx.fillStyle='rgba(74,8,7,.55)'; ctx.beginPath(); ctx.ellipse(0,0,c.r*(1.4+pool*1.5),c.r*(1+pool),0,0,7); ctx.fill();
  ctx.fillStyle='rgba(50,5,5,.6)'; ctx.beginPath(); ctx.ellipse(4,2,c.r*1.05,c.r*.7,.4,0,7); ctx.fill();
  if(c.type==='hound'){ ctx.beginPath(); ctx.ellipse(0,0,c.r*1.25,c.r*.55,.2,0,7); ctx.fillStyle='#241f1c'; ctx.fill(); ctx.beginPath(); ctx.arc(c.r*1.1,3,c.r*.45,0,7); ctx.fill(); }
  else { let sh=SHIRTS[Math.floor(hash1(c.seed)*SHIRTS.length)], sk=SKIN_TONES[Math.floor(hash1(c.seed+4)*SKIN_TONES.length)];
-  ctx.strokeStyle=sh; ctx.lineWidth=6; ctx.lineCap='round'; ctx.beginPath(); ctx.moveTo(2,-c.r*.5); ctx.lineTo(c.r*1.1,-c.r*1.05); ctx.moveTo(2,c.r*.5); ctx.lineTo(c.r*.8,c.r*1.15); ctx.stroke();
+  ctx.strokeStyle=sh; ctx.lineWidth=6; ctx.lineCap='round'; ctx.beginPath(); if(c.armGone!==-1){ctx.moveTo(2,-c.r*.5); ctx.lineTo(c.r*1.1,-c.r*1.05);} if(c.armGone!==1){ctx.moveTo(2,c.r*.5); ctx.lineTo(c.r*.8,c.r*1.15);} ctx.stroke();
   ctx.beginPath(); ctx.ellipse(0,0,c.r,c.r*.76,.15,0,7); ctx.fillStyle=sh; ctx.fill();
   ctx.fillStyle='rgba(80,8,8,.7)'; ctx.beginPath(); ctx.ellipse(2,0,c.r*.55,c.r*.36,.3,0,7); ctx.fill();
   ctx.beginPath(); ctx.arc(c.r*1.05,-c.r*.55,c.r*.44,0,7); ctx.fillStyle=sk; ctx.fill(); }
